@@ -1,0 +1,169 @@
+import { useState } from "react";
+
+const pokeApiBase = "https://pokeapi.co/api/v2/pokemon/";
+
+function App() {
+  const [section, setSection] = useState("roulette");
+  const [history, setHistory] = useState([]);
+  const [teams, setTeams] = useState([
+    { user: "Ash", team: ["pikachu", "charizard", "bulbasaur"] },
+    { user: "Misty", team: ["staryu", "psyduck", "togepi"] },
+  ]);
+  const [rouletteResult, setRouletteResult] = useState(null);
+  const [custom, setCustom] = useState("");
+
+  const getRandomPokemon = async () => {
+    const maxId = 898;
+    const randId = Math.floor(Math.random() * maxId) + 1;
+    const resp = await fetch(pokeApiBase + randId);
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    return { name: data.name, sprite: data.sprites.front_default };
+  };
+
+  const spinRoulette = async () => {
+    const p = await getRandomPokemon();
+    if (p) {
+      setRouletteResult(p);
+      setHistory((prev) => [...prev, p]);
+    }
+  };
+
+  const addTeam = (user, teamStr) => {
+    const pokes = teamStr
+      .split(",")
+      .map((p) => p.trim().toLowerCase())
+      .filter((p) => p !== "");
+    if (user && pokes.length) {
+      setTeams((prev) => [...prev, { user, team: pokes }]);
+    }
+  };
+
+  const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  return (
+    <div>
+      <header className="bg-blue-700 text-white p-4 text-center">
+        <h1 className="text-2xl font-bold">PokéSync Real</h1>
+        <p>Con datos reales desde PokéAPI</p>
+      </header>
+
+      <nav className="flex justify-center bg-blue-900 text-white">
+        <button onClick={() => setSection("roulette")} className="p-3">
+          🎰 Ruleta
+        </button>
+        <button onClick={() => setSection("teams")} className="p-3">
+          👥 Equipos
+        </button>
+        <button onClick={() => setSection("history")} className="p-3">
+          📜 Historial
+        </button>
+        <button onClick={() => setSection("custom")} className="p-3">
+          🛠️ Personalizar
+        </button>
+      </nav>
+
+      {/* 🎰 Ruleta */}
+      {section === "roulette" && (
+        <div className="p-4">
+          <h2 className="text-xl font-bold">🎰 Ruleta Pokémon</h2>
+          <button
+            onClick={spinRoulette}
+            className="bg-blue-600 text-white px-4 py-2 rounded mt-2"
+          >
+            Girar Ruleta
+          </button>
+          {rouletteResult && (
+            <div className="mt-4">
+              <img src={rouletteResult.sprite} alt={rouletteResult.name} />
+              <div>{capitalize(rouletteResult.name)}</div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 👥 Equipos */}
+      {section === "teams" && (
+        <div className="p-4">
+          <h2 className="text-xl font-bold">👥 Equipos</h2>
+          {teams.map((t, i) => (
+            <div key={i} className="my-2">
+              <strong>{capitalize(t.user)}</strong>:{" "}
+              {t.team.map(capitalize).join(", ")}
+            </div>
+          ))}
+          <TeamForm onAdd={addTeam} />
+        </div>
+      )}
+
+      {/* 📜 Historial */}
+      {section === "history" && (
+        <div className="p-4">
+          <h2 className="text-xl font-bold">📜 Historial</h2>
+          <ul>
+            {[...history].reverse().map((p, i) => (
+              <li key={i} className="my-2">
+                <img
+                  src={p.sprite}
+                  alt={p.name}
+                  className="inline-block w-12 h-12 mr-2"
+                />
+                {capitalize(p.name)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* 🛠️ Personalizar */}
+      {section === "custom" && (
+        <div className="p-4">
+          <h2 className="text-xl font-bold">🛠️ Personalizar</h2>
+          <textarea
+            value={custom}
+            onChange={(e) => setCustom(e.target.value)}
+            className="w-full border p-2"
+            rows="6"
+          />
+          <div className="mt-2">Guardado: {custom}</div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TeamForm({ onAdd }) {
+  const [name, setName] = useState("");
+  const [teamStr, setTeamStr] = useState("");
+
+  const handleSubmit = () => {
+    onAdd(name, teamStr);
+    setName("");
+    setTeamStr("");
+  };
+
+  return (
+    <div className="mt-4">
+      <input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        placeholder="Nombre"
+        className="border p-2 mr-2"
+      />
+      <input
+        value={teamStr}
+        onChange={(e) => setTeamStr(e.target.value)}
+        placeholder="Pokémon (ej. pikachu, bulbasaur)"
+        className="border p-2 mr-2"
+      />
+      <button
+        onClick={handleSubmit}
+        className="bg-green-600 text-white px-4 py-2 rounded"
+      >
+        Agregar
+      </button>
+    </div>
+  );
+}
+
+export default App;
